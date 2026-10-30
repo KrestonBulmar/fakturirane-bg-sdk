@@ -1,0 +1,10 @@
+# openapi-generator configuration for the generated layer (src/Generated).
+# Used by scripts/generate.sh; the image is pinned in ../../spec/generator-image.txt.
+generatorName: php-nextgen
+additionalProperties:
+  invokerPackage: 'KrestonBulmar\FakturiraneBg\Generated'
+  composerPackageName: krestonbulmar/fakturirane-bg
+  variableNamingConvention: original
+  hideGenerationTimestamp: true
+  sortParamsByRequiredFlag: true
+  enumUnknownDefaultCase: false

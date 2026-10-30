@@ -1,0 +1,5 @@
+# Settings for the root tooling install only; the root has no workspace packages.
+# packages/node/ keeps its own pnpm-workspace.yaml, which makes it an independent pnpm root with its own lockfile.
+
+# Only resolve package versions that have been published for at least five days.
+minimumReleaseAge: 7200

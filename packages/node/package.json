@@ -1,0 +1,77 @@
+{
+    "name": "@krestonbulmar/fakturirane-bg",
+    "version": "0.1.0",
+    "description": "Official Node.js and TypeScript client for the fakturirane.bg API v2 (personal tokens).",
+    "keywords": [
+        "fakturirane.bg",
+        "invoices",
+        "invoicing",
+        "bulgaria",
+        "api",
+        "sdk"
+    ],
+    "license": "MIT",
+    "author": "Kreston Bulmar",
+    "homepage": "https://github.com/KrestonBulmar/fakturirane-bg-sdk/tree/main/packages/node#readme",
+    "bugs": {
+        "url": "https://github.com/KrestonBulmar/fakturirane-bg-sdk/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/KrestonBulmar/fakturirane-bg-sdk.git",
+        "directory": "packages/node"
+    },
+    "type": "module",
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.cts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            }
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE"
+    ],
+    "sideEffects": false,
+    "engines": {
+        "node": ">=18"
+    },
+    "packageManager": "pnpm@11.20.0",
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
+    },
+    "scripts": {
+        "build": "tsup",
+        "test": "vitest run",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "generate": "./scripts/generate.sh",
+        "generate:check": "./scripts/generate.sh --check",
+        "prepublishOnly": "pnpm run typecheck && pnpm run test && pnpm run build"
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "@types/node": "20.19.43",
+        "eslint": "10.12.0",
+        "prettier": "3.9.10",
+        "tsup": "8.5.1",
+        "typescript": "5.9.3",
+        "typescript-eslint": "8.71.2",
+        "vitest": "4.1.12"
+    }
+}

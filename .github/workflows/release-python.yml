@@ -1,0 +1,141 @@
+name: Release Python package
+
+# Pushing a tag python-vX.Y.Z publishes packages/python/ to PyPI through PyPI trusted publishing (OIDC).
+# The PyPI trusted publisher must name this repository, this workflow file and the "release" environment.
+
+on:
+  push:
+    tags:
+      - 'python-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-python
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify and build the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: packages/python/requirements-dev.txt
+
+      # Pre-releases use -alpha.N, -beta.N or -rc.N, which PyPI publishes in their PEP 440 form (0.2.0rc1).
+      - name: Read the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#python-v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$'; then
+            echo "Tag $TAG is not python-vX.Y.Z or python-vX.Y.Z-(alpha|beta|rc).N." >&2
+            exit 1
+          fi
+          package_version="$(python -c "import tomllib; print(tomllib.load(open('packages/python/pyproject.toml', 'rb'))['project']['version'])")"
+          if [ "$package_version" != "$version" ]; then
+            echo "Tag version $version does not match packages/python/pyproject.toml version $package_version." >&2
+            exit 1
+          fi
+          top="$(scripts/changelog.sh top packages/python/CHANGELOG.md)"
+          if [ "$top" != "$version" ]; then
+            echo "Tag version $version does not match the newest packages/python/CHANGELOG.md entry $top." >&2
+            exit 1
+          fi
+          prerelease=false
+          case "$version" in *-*) prerelease=true ;; esac
+          {
+            echo "version=$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check the spec allows this release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/verify-spec.sh --release "$VERSION"
+
+      - name: Check the package LICENSE matches the root LICENSE
+        run: scripts/check-licenses.sh
+
+      - name: Install, check, test and build
+        working-directory: packages/python
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install --no-deps -e .
+          scripts/generate.sh --check
+          ruff check .
+          ruff format --check .
+          mypy
+          python -m pytest
+          python -m build
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: packages/python/dist
+          retention-days: 5
+
+  publish:
+    name: Publish to PyPI
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: dist
+
+      # No API token: PyPI trusted publishing exchanges the GitHub OIDC token and adds attestations.
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+        with:
+          packages-dir: dist/
+
+  github-release:
+    name: Create the GitHub release
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Create the release from the changelog entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          scripts/changelog.sh notes packages/python/CHANGELOG.md "$VERSION" > "$RUNNER_TEMP/notes.md"
+          printf '\nPyPI: `pip install fakturirane-bg==%s`\n' "$VERSION" >> "$RUNNER_TEMP/notes.md"
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" --verify-tag --title "Python SDK $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"

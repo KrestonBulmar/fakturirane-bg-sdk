@@ -1,0 +1,162 @@
+name: Release Node package
+
+# Pushing a tag node-vX.Y.Z publishes packages/node/ to npm through npm trusted publishing (OIDC, with provenance).
+# The npm trusted publisher must name this repository, this workflow file and the "release" environment.
+
+on:
+  push:
+    tags:
+      - 'node-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-node
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      dist_tag: ${{ steps.version.outputs.dist_tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Read the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#node-v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Tag $TAG is not node-vX.Y.Z or node-vX.Y.Z-pre.N." >&2
+            exit 1
+          fi
+          package_version="$(node -p "require('./packages/node/package.json').version")"
+          if [ "$package_version" != "$version" ]; then
+            echo "Tag version $version does not match packages/node/package.json version $package_version." >&2
+            exit 1
+          fi
+          top="$(scripts/changelog.sh top packages/node/CHANGELOG.md)"
+          if [ "$top" != "$version" ]; then
+            echo "Tag version $version does not match the newest packages/node/CHANGELOG.md entry $top." >&2
+            exit 1
+          fi
+          prerelease=false
+          dist_tag=latest
+          case "$version" in *-*) prerelease=true; dist_tag=next ;; esac
+          {
+            echo "version=$version"
+            echo "dist_tag=$dist_tag"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check the spec allows this release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/verify-spec.sh --release "$VERSION"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: packages/node/package.json
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: packages/node/pnpm-lock.yaml
+
+      - name: Install, check, test and build
+        working-directory: packages/node
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run generate:check
+          pnpm run lint
+          pnpm run typecheck
+          pnpm run test
+          pnpm run build
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: packages/node/package.json
+          run_install: false
+
+      # No registry-url: npm trusted publishing exchanges the GitHub OIDC token, so no npm token is configured.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: packages/node/pnpm-lock.yaml
+
+      - name: Check the npm CLI supports trusted publishing
+        run: |
+          npm_version="$(npm --version)"
+          if [ "$(printf '%s\n' 11.5.1 "$npm_version" | sort -V | head -n 1)" != "11.5.1" ]; then
+            echo "npm $npm_version is older than 11.5.1, which trusted publishing requires." >&2
+            exit 1
+          fi
+
+      - name: Build
+        working-directory: packages/node
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Publish
+        working-directory: packages/node
+        env:
+          DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
+        run: pnpm publish --access public --no-git-checks --tag "$DIST_TAG"
+
+  github-release:
+    name: Create the GitHub release
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Create the release from the changelog entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          scripts/changelog.sh notes packages/node/CHANGELOG.md "$VERSION" > "$RUNNER_TEMP/notes.md"
+          printf '\nnpm: `npm install @krestonbulmar/fakturirane-bg@%s`\n' "$VERSION" >> "$RUNNER_TEMP/notes.md"
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" --verify-tag --title "Node.js SDK $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"

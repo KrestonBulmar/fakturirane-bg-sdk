@@ -1,0 +1,144 @@
+name: Release PHP package
+
+# Pushing a tag php-vX.Y.Z publishes packages/php/ to the read-only mirror as tag vX.Y.Z; Packagist picks it up from there.
+
+on:
+  push:
+    tags:
+      - 'php-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-php
+  cancel-in-progress: false
+
+env:
+  MIRROR_ORGANIZATION: KrestonBulmar
+  MIRROR_REPOSITORY: fakturirane-bg-php
+
+jobs:
+  verify:
+    name: Verify the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      mirror_tag: ${{ steps.version.outputs.mirror_tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Read the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#php-v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "Tag $TAG is not php-vX.Y.Z or php-vX.Y.Z-pre.N." >&2
+            exit 1
+          fi
+          prerelease=false
+          case "$version" in *-*) prerelease=true ;; esac
+          {
+            echo "version=$version"
+            echo "mirror_tag=v$version"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check the tag matches the newest packages/php/CHANGELOG.md entry
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          top="$(scripts/changelog.sh top packages/php/CHANGELOG.md)"
+          if [ "$top" != "$VERSION" ]; then
+            echo "Tag version $VERSION does not match the newest packages/php/CHANGELOG.md entry $top." >&2
+            exit 1
+          fi
+
+      - name: Check the spec allows this release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/verify-spec.sh --release "$VERSION"
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+          extensions: json, mbstring
+          tools: composer:v2
+
+      - name: Install dependencies
+        working-directory: packages/php
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check the generated layer matches the spec
+        working-directory: packages/php
+        run: scripts/generate.sh --check
+
+      - name: Run tests
+        working-directory: packages/php
+        run: composer test
+
+      - name: Run static analysis
+        working-directory: packages/php
+        run: composer analyse
+
+  publish:
+    name: Split packages/php/ to the mirror
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Replaces the mirror's main branch with the contents of packages/php/ and pushes the tag without the php- prefix.
+      - name: Split packages/php/ and push the tag
+        uses: danharrin/monorepo-split-github-action@14e42e2437f674b8987c1f50ca3689116aea1893 # v2.4.5
+        env:
+          GITHUB_TOKEN: ${{ secrets.PHP_MIRROR_TOKEN }}
+        with:
+          package_directory: packages/php
+          repository_organization: ${{ env.MIRROR_ORGANIZATION }}
+          repository_name: ${{ env.MIRROR_REPOSITORY }}
+          branch: main
+          tag: ${{ needs.verify.outputs.mirror_tag }}
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+
+  github-release:
+    name: Create the GitHub release
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Create the release from the changelog entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          scripts/changelog.sh notes packages/php/CHANGELOG.md "$VERSION" > "$RUNNER_TEMP/notes.md"
+          printf '\nComposer: `composer require krestonbulmar/fakturirane-bg:%s`\n' "$VERSION" >> "$RUNNER_TEMP/notes.md"
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" --verify-tag --title "PHP SDK $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"

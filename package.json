@@ -1,0 +1,25 @@
+{
+    "name": "fakturirane-bg-sdk-root",
+    "private": true,
+    "description": "Shared tooling for the fakturirane.bg SDK monorepo. SDKs live in packages/ with their own dependencies.",
+    "license": "MIT",
+    "packageManager": "pnpm@11.20.0",
+    "engines": {
+        "node": ">=22.22.1"
+    },
+    "scripts": {
+        "prepare": "husky",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "spec:fetch": "scripts/fetch-spec.sh",
+        "generate": "scripts/generate.sh",
+        "generate:check": "scripts/generate.sh --check"
+    },
+    "devDependencies": {
+        "@commitlint/cli": "21.2.4",
+        "@commitlint/config-conventional": "21.2.4",
+        "husky": "9.1.7",
+        "lint-staged": "17.6.0",
+        "prettier": "3.9.10"
+    }
+}

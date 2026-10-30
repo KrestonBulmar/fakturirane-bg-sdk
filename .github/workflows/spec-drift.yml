@@ -1,0 +1,38 @@
+name: Spec drift
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'spec/**'
+      - 'scripts/**'
+      # Every SDK in packages/; a new SDK is covered without changing this list.
+      - 'packages/*/scripts/generate.sh'
+      - 'packages/*/openapi-generator.yaml'
+      - 'packages/*/.openapi-generator-ignore'
+      - '.github/workflows/spec-drift.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spec-drift-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    name: Generated layers match spec/v2.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Fails when spec/v2.json and spec/v2.source.json disagree, or when any package's committed
+      # generated layer differs from a fresh generation. A missing package script is a failure here.
+      - name: Regenerate every package and compare
+        env:
+          SDK_GENERATE_REQUIRE_ALL: '1'
+        run: scripts/generate.sh --check

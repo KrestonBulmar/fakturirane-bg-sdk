@@ -1,0 +1,39 @@
+# Pinned development environment of the Python package, including transitive dependencies.
+# Install with: python -m pip install -r requirements-dev.txt && python -m pip install --no-deps -e .
+#
+# Pin exact versions that have been published for at least two weeks (the minimumReleaseAge rule of
+# the pnpm packages); `pip install --uploaded-prior-to <date>` resolves such a set. Resolve it for the
+# minimum supported Python (`--python-version 3.11`) and keep the runtime libraries within the ranges
+# of pyproject.toml.
+
+# Runtime dependencies of the package.
+annotated-types==0.8.0
+pydantic==2.14.1
+pydantic-core==2.50.1
+python-dateutil==2.9.0.post0
+six==1.17.0
+typing-extensions==4.16.0
+typing-inspection==0.4.4
+urllib3==2.8.0
+
+# Tests.
+pytest==9.1.1
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.7.0
+pygments==2.21.0
+colorama==0.4.6 ; sys_platform == "win32"
+
+# Type checking.
+mypy==2.4.0
+ast-serialize==0.13.0
+librt==0.16.0
+mypy-extensions==1.1.0
+pathspec==1.1.1
+
+# Lint and format.
+ruff==0.17.1
+
+# Building the sdist and wheel.
+build==1.6.1
+pyproject-hooks==1.3.3

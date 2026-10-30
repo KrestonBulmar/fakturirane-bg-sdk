@@ -1,0 +1,9 @@
+# Copied into the generator output by scripts/generate.sh. The generator writes only src/generated;
+# the handwritten facade lives outside it and is never touched. These entries keep package scaffolding
+# (which typescript-fetch emits when npmName is set) out of the generated layer.
+package.json
+tsconfig.json
+tsconfig.esm.json
+README.md
+.gitignore
+.npmignore

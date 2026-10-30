@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build and test outputs
+dist/
+build/
+coverage/
+.phpunit.cache/
+.phpunit.result.cache
+.php-cs-fixer.cache
+*.tsbuildinfo
+
+# Python virtual environments and caches
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Temporary generator output
+.openapi-generator-tmp/
+
+# Local environment and editors
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.log
+
+# Operating systems
+.DS_Store
+Thumbs.db

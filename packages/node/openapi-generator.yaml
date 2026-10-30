@@ -1,0 +1,15 @@
+# openapi-generator configuration for the generated layer (src/generated).
+# Run through scripts/generate.sh; never edit the generated files by hand.
+generatorName: typescript-fetch
+additionalProperties:
+  supportsES6: true
+  # Business dates (format: date) stay plain YYYY-MM-DD strings; Date would shift them by time zone.
+  dateLibrary: string
+  useSingleRequestParameter: true
+  withInterfaces: false
+  sortParamsByRequiredFlag: true
+globalProperties:
+  apiDocs: false
+  modelDocs: false
+  apiTests: false
+  modelTests: false

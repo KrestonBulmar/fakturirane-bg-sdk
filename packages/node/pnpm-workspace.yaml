@@ -1,0 +1,6 @@
+# packages/node/ is a standalone package: this file makes it its own pnpm root so a parent workspace never applies.
+allowBuilds:
+  esbuild: true
+
+# Only resolve package versions that have been published for at least two weeks.
+minimumReleaseAge: 20160

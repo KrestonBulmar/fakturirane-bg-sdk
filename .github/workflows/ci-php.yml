@@ -1,0 +1,119 @@
+name: PHP package
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'packages/php/**'
+      - 'spec/**'
+      - 'scripts/**'
+      - 'LICENSE'
+      - '.github/workflows/ci-php.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'packages/php/**'
+      - 'spec/**'
+      - 'scripts/**'
+      - 'LICENSE'
+      - '.github/workflows/ci-php.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-php-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: packages/php
+
+jobs:
+  tests:
+    name: PHP ${{ matrix.php }} (${{ matrix.dependencies }} dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # packages/php/composer.json requires ^8.1; keep this list in step with it.
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+        dependencies: [locked]
+        include:
+          - php: '8.1'
+            dependencies: lowest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: json, mbstring
+          tools: composer:v2
+
+      - name: Validate Composer configuration
+        run: composer validate --strict
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache/files
+          key: ${{ runner.os }}-php-${{ matrix.php }}-${{ matrix.dependencies }}-${{ hashFiles('packages/php/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php-${{ matrix.php }}-${{ matrix.dependencies }}-
+
+      - name: Install locked dependencies
+        if: matrix.dependencies == 'locked'
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install lowest supported dependencies
+        if: matrix.dependencies == 'lowest'
+        run: composer update --no-interaction --prefer-dist --no-progress --prefer-lowest --prefer-stable
+
+      - name: Run tests
+        run: composer test
+
+      - name: Run static analysis
+        run: composer analyse
+
+  quality:
+    name: Generated code and code style
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          extensions: json, mbstring
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Verify the pinned spec
+        working-directory: .
+        run: scripts/verify-spec.sh
+
+      - name: Check the package LICENSE matches the root LICENSE
+        working-directory: .
+        run: scripts/check-licenses.sh
+
+      - name: Check the generated layer matches the spec
+        run: scripts/generate.sh --check
+
+      - name: Check code style
+        run: composer cs:check

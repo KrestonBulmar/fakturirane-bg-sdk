@@ -1,0 +1,15 @@
+# Lockfiles are written by their package managers.
+pnpm-lock.yaml
+composer.lock
+
+# The PHP and Python packages are formatted by their own tooling.
+packages/php/
+packages/python/
+
+# Pinned copy of the API document; replaced only by scripts/fetch-spec.sh.
+spec/v2.json
+
+# Generated and build output of the Node package.
+packages/node/src/generated/
+packages/node/dist/
+packages/node/coverage/

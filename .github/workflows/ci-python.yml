@@ -1,0 +1,148 @@
+name: Python package
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'packages/python/**'
+      - 'spec/**'
+      - 'scripts/**'
+      - 'LICENSE'
+      - '.github/workflows/ci-python.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'packages/python/**'
+      - 'spec/**'
+      - 'scripts/**'
+      - 'LICENSE'
+      - '.github/workflows/ci-python.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-python-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: packages/python
+
+jobs:
+  quality:
+    name: Generated code, lint, type check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: packages/python/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install --no-deps -e .
+
+      - name: Verify the pinned spec
+        working-directory: .
+        run: scripts/verify-spec.sh
+
+      - name: Check the package LICENSE matches the root LICENSE
+        working-directory: .
+        run: scripts/check-licenses.sh
+
+      - name: Check the generated layer matches the spec
+        run: scripts/generate.sh --check
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Check formatting
+        run: ruff format --check .
+
+      - name: Type check
+        run: mypy
+
+      - name: Build the sdist and wheel
+        run: python -m build
+
+      - name: Upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: packages/python/dist
+          retention-days: 1
+
+  tests:
+    name: Tests on Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # packages/python/pyproject.toml requires >=3.11; keep this list in step with it and its classifiers.
+        python: ['3.11', '3.12', '3.13', '3.14']
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: packages/python/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install --no-deps -e .
+
+      - name: Run tests
+        run: python -m pytest
+
+      - name: Type check
+        run: mypy
+
+  install-smoke:
+    name: Install the wheel on Python ${{ matrix.python }}
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
+
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: dist
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      # Installs the wheel with the runtime dependency ranges a user gets, outside the source tree.
+      - name: Install the wheel and import the package
+        working-directory: dist
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install ./*.whl
+          "$RUNNER_TEMP/venv/bin/python" -I -c "import fakturirane_bg; fakturirane_bg.create_client('pt_smoke')"

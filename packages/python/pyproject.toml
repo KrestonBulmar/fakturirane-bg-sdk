@@ -1,0 +1,86 @@
+[build-system]
+requires = ["hatchling==1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fakturirane-bg"
+version = "0.1.0"
+description = "Official Python client for the fakturirane.bg API v2 (personal tokens)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Kreston Bulmar" }]
+keywords = ["fakturirane.bg", "invoices", "invoicing", "bulgaria", "api", "sdk"]
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+# The runtime requirements of the generated layer (openapi-generator 7.26.0, python/urllib3).
+dependencies = [
+    "pydantic>=2.11,<3",
+    "python-dateutil>=2.8.2",
+    "typing-extensions>=4.7.1",
+    "urllib3>=2.7.0,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/KrestonBulmar/fakturirane-bg-sdk/tree/main/packages/python#readme"
+Documentation = "https://fakturirane.bg/api/v2/docs"
+Repository = "https://github.com/KrestonBulmar/fakturirane-bg-sdk"
+Issues = "https://github.com/KrestonBulmar/fakturirane-bg-sdk/issues"
+Changelog = "https://github.com/KrestonBulmar/fakturirane-bg-sdk/blob/main/packages/python/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fakturirane_bg"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+]
+exclude = ["__pycache__"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src/fakturirane_bg", "tests", "examples"]
+exclude = ["^src/fakturirane_bg/generated/"]
+warn_unreachable = true
+# The generated layer is not annotated; calling it from typed code is expected.
+untyped_calls_exclude = ["fakturirane_bg.generated"]
+
+# The generated layer is checked by its generator, not here; its public types are still used.
+[[tool.mypy.overrides]]
+module = ["fakturirane_bg.generated", "fakturirane_bg.generated.*"]
+ignore_errors = true
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "examples"]
+extend-exclude = ["src/fakturirane_bg/generated"]
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PT", "C4", "RET"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["fakturirane_bg"]

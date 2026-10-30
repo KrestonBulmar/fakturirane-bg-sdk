@@ -1,0 +1,15 @@
+# openapi-generator configuration for the generated layer (src/fakturirane_bg/generated).
+# Run through scripts/generate.sh; the image is pinned in ../../spec/generator-image.txt.
+# Never edit the generated files by hand.
+generatorName: python
+additionalProperties:
+  # A dotted name makes the generator emit the fakturirane_bg.generated subpackage with absolute imports.
+  packageName: fakturirane_bg.generated
+  projectName: fakturirane-bg
+  library: urllib3
+  hideGenerationTimestamp: true
+globalProperties:
+  apiDocs: false
+  modelDocs: false
+  apiTests: false
+  modelTests: false
