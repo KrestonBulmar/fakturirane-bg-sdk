@@ -1,4 +1,4 @@
-<p align="center"><a href="https://fakturirane.bg"><img src="docs/assets/fakturirane-wordmark.png" alt="Fakturirane.bg" width="218"></a></p>
+<p align="center"><a href="https://fakturirane.bg"><img src="docs/assets/banner.png" alt="Fakturirane.bg, part of Kreston BulMar" width="820"></a></p>
 
 # fakturirane.bg SDKs
 
