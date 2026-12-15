@@ -85,6 +85,7 @@ export * from './NewDocumentCounterpartyInputDto';
 export * from './Office';
 export * from './Owned200Response';
 export * from './OwnedReceivable';
+export * from './OwnedStatusCounts';
 export * from './OwnedTotals';
 export * from './PartyDisplayInputDto';
 export * from './PaymentInputDto';
