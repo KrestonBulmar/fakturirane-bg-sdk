@@ -2,7 +2,7 @@
 /* eslint-disable */
 /**
  * fakturirane.bg API
- * The API of fakturirane.bg for personal tokens. Authenticate with `Authorization: Bearer <token>`; a token acts as its owner within the companies, offices and document actions it was granted, and never beyond the owner\'s current rights.  **Writes are idempotent per `operationKey`.** Repeating a create or update with the same key returns the document it already saved instead of saving again; a different body under the same key is a conflict (409). An update names the `expectedRevision` it was based on; a newer revision is a conflict.  **Batches** report each document on its own: `created` or `replayed` documents are saved, `failed` ones were refused for a reason of their own, and `unknown`/`not_processed` ones are left after an infrastructure failure. Repeat the same batch with the same operation keys to finish it: saved documents and logged emails are not repeated.  **Rate limits** apply per account (and to bulk operations separately); `RateLimit-*` headers describe the current window and a refused request carries `Retry-After`. **Failures** share one shape: a safe message, `kind`, `error_code`, field `errors` for validation, and a `trace_reference` to quote when asking for help. Responses are in Bulgarian unless `Accept-Language` or `?lang=` asks for English.
+ * The API of fakturirane.bg for personal tokens. Authenticate with `Authorization: Bearer <token>`; a token acts as its owner within the companies, offices and document actions it was granted, and never beyond the owner\'s current rights.  **Writes are idempotent per `operationKey`.** Repeating a create or update with the same key returns the document it already saved instead of saving again; a different body under the same key is a conflict (409). An update names the `expectedRevision` it was based on; a newer revision is a conflict.  **Batches** report each document on its own: `created` or `replayed` documents are saved, `failed` ones were refused for a reason of their own, and `unknown`/`not_processed` ones are left after an infrastructure failure. Repeat the same batch with the same operation keys to finish it: saved documents and logged emails are not repeated.  **Rate limits** apply per account (and to bulk operations separately); `RateLimit-*` headers describe the current window and a refused request carries `Retry-After`. **Failures** share one shape: a safe message, `kind`, `error_code`, field `errors` for validation, and a `trace_reference` to quote when asking for help. Responses are in Bulgarian unless `Accept-Language` or `?lang=` asks for English.  **MCP.** AI agents connect to `https://fakturirane.bg/api/v2/mcp` as a remote MCP server (streamable HTTP, JSON responses) with the same `Authorization: Bearer <token>` header; sessions and cookies are not accepted. Its tools are the read operations of this document and read only, whatever else the token may do. Each MCP request counts once towards the account limit. `documentPdfLink` returns a download link for the PDF of an outgoing document that works without authentication for 15 minutes, instead of the file itself. Revoking the token does not revoke a link already issued; until it expires, a download still requires that the token\'s owner can read the document.
  *
  * The version of the OpenAPI document: 2.0.0
  * 
@@ -20,6 +20,13 @@ import {
     OwnedReceivableToJSON,
     OwnedReceivableToJSONTyped,
 } from './OwnedReceivable';
+import type { OwnedStatusCounts } from './OwnedStatusCounts';
+import {
+    OwnedStatusCountsFromJSON,
+    OwnedStatusCountsFromJSONTyped,
+    OwnedStatusCountsToJSON,
+    OwnedStatusCountsToJSONTyped,
+} from './OwnedStatusCounts';
 import type { OwnedTotals } from './OwnedTotals';
 import {
     OwnedTotalsFromJSON,
@@ -54,6 +61,10 @@ export interface Owned200Response {
      * 
      */
     isDemo: boolean;
+    /**
+     * 
+     */
+    statusCounts: OwnedStatusCounts;
 }
 
 /**
@@ -65,6 +76,7 @@ export function instanceOfOwned200Response(value: object): value is Owned200Resp
     if (!('count' in value) || value['count'] === undefined) return false;
     if (!('totals' in value) || value['totals'] === undefined) return false;
     if ((!('isDemo' in (value as Record<string, any>)) && !('is_demo' in (value as Record<string, any>))) || ((value as Record<string, any>)['isDemo'] === undefined && (value as Record<string, any>)['is_demo'] === undefined)) return false;
+    if ((!('statusCounts' in (value as Record<string, any>)) && !('status_counts' in (value as Record<string, any>))) || ((value as Record<string, any>)['statusCounts'] === undefined && (value as Record<string, any>)['status_counts'] === undefined)) return false;
     return true;
 }
 
@@ -83,6 +95,7 @@ export function Owned200ResponseFromJSONTyped(json: any, ignoreDiscriminator: bo
         'count': json['count'],
         'totals': OwnedTotalsFromJSON(json['totals']),
         'isDemo': json['is_demo'],
+        'statusCounts': OwnedStatusCountsFromJSON(json['status_counts']),
     };
 }
 
@@ -102,6 +115,7 @@ export function Owned200ResponseToJSONTyped(value?: Owned200Response | null, ign
         'count': value['count'],
         'totals': OwnedTotalsToJSON(value['totals']),
         'is_demo': value['isDemo'],
+        'status_counts': OwnedStatusCountsToJSON(value['statusCounts']),
     };
 }
 

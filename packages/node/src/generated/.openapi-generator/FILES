@@ -95,6 +95,7 @@ models/NewDocumentCounterpartyInputDto.ts
 models/Office.ts
 models/Owned200Response.ts
 models/OwnedReceivable.ts
+models/OwnedStatusCounts.ts
 models/OwnedTotals.ts
 models/PartyDisplayInputDto.ts
 models/PaymentInputDto.ts

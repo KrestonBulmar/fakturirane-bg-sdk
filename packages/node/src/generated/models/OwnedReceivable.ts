@@ -2,7 +2,7 @@
 /* eslint-disable */
 /**
  * fakturirane.bg API
- * The API of fakturirane.bg for personal tokens. Authenticate with `Authorization: Bearer <token>`; a token acts as its owner within the companies, offices and document actions it was granted, and never beyond the owner\'s current rights.  **Writes are idempotent per `operationKey`.** Repeating a create or update with the same key returns the document it already saved instead of saving again; a different body under the same key is a conflict (409). An update names the `expectedRevision` it was based on; a newer revision is a conflict.  **Batches** report each document on its own: `created` or `replayed` documents are saved, `failed` ones were refused for a reason of their own, and `unknown`/`not_processed` ones are left after an infrastructure failure. Repeat the same batch with the same operation keys to finish it: saved documents and logged emails are not repeated.  **Rate limits** apply per account (and to bulk operations separately); `RateLimit-*` headers describe the current window and a refused request carries `Retry-After`. **Failures** share one shape: a safe message, `kind`, `error_code`, field `errors` for validation, and a `trace_reference` to quote when asking for help. Responses are in Bulgarian unless `Accept-Language` or `?lang=` asks for English.
+ * The API of fakturirane.bg for personal tokens. Authenticate with `Authorization: Bearer <token>`; a token acts as its owner within the companies, offices and document actions it was granted, and never beyond the owner\'s current rights.  **Writes are idempotent per `operationKey`.** Repeating a create or update with the same key returns the document it already saved instead of saving again; a different body under the same key is a conflict (409). An update names the `expectedRevision` it was based on; a newer revision is a conflict.  **Batches** report each document on its own: `created` or `replayed` documents are saved, `failed` ones were refused for a reason of their own, and `unknown`/`not_processed` ones are left after an infrastructure failure. Repeat the same batch with the same operation keys to finish it: saved documents and logged emails are not repeated.  **Rate limits** apply per account (and to bulk operations separately); `RateLimit-*` headers describe the current window and a refused request carries `Retry-After`. **Failures** share one shape: a safe message, `kind`, `error_code`, field `errors` for validation, and a `trace_reference` to quote when asking for help. Responses are in Bulgarian unless `Accept-Language` or `?lang=` asks for English.  **MCP.** AI agents connect to `https://fakturirane.bg/api/v2/mcp` as a remote MCP server (streamable HTTP, JSON responses) with the same `Authorization: Bearer <token>` header; sessions and cookies are not accepted. Its tools are the read operations of this document and read only, whatever else the token may do. Each MCP request counts once towards the account limit. `documentPdfLink` returns a download link for the PDF of an outgoing document that works without authentication for 15 minutes, instead of the file itself. Revoking the token does not revoke a link already issued; until it expires, a download still requires that the token\'s owner can read the document.
  *
  * The version of the OpenAPI document: 2.0.0
  * 
@@ -47,6 +47,10 @@ export interface OwnedReceivable {
      * 
      */
     isPayed: number | null;
+    /**
+     * 
+     */
+    paymentType: number | null;
     /**
      * 
      */
@@ -152,6 +156,7 @@ export function instanceOfOwnedReceivable(value: object): value is OwnedReceivab
     if ((!('attendDate' in (value as Record<string, any>)) && !('attend_date' in (value as Record<string, any>))) || ((value as Record<string, any>)['attendDate'] === undefined && (value as Record<string, any>)['attend_date'] === undefined)) return false;
     if ((!('paidDate' in (value as Record<string, any>)) && !('paid_date' in (value as Record<string, any>))) || ((value as Record<string, any>)['paidDate'] === undefined && (value as Record<string, any>)['paid_date'] === undefined)) return false;
     if ((!('isPayed' in (value as Record<string, any>)) && !('is_payed' in (value as Record<string, any>))) || ((value as Record<string, any>)['isPayed'] === undefined && (value as Record<string, any>)['is_payed'] === undefined)) return false;
+    if ((!('paymentType' in (value as Record<string, any>)) && !('payment_type' in (value as Record<string, any>))) || ((value as Record<string, any>)['paymentType'] === undefined && (value as Record<string, any>)['payment_type'] === undefined)) return false;
     if ((!('isAnulated' in (value as Record<string, any>)) && !('is_anulated' in (value as Record<string, any>))) || ((value as Record<string, any>)['isAnulated'] === undefined && (value as Record<string, any>)['is_anulated'] === undefined)) return false;
     if ((!('isSent' in (value as Record<string, any>)) && !('is_sent' in (value as Record<string, any>))) || ((value as Record<string, any>)['isSent'] === undefined && (value as Record<string, any>)['is_sent'] === undefined)) return false;
     if ((!('isPeriodical' in (value as Record<string, any>)) && !('is_periodical' in (value as Record<string, any>))) || ((value as Record<string, any>)['isPeriodical'] === undefined && (value as Record<string, any>)['is_periodical'] === undefined)) return false;
@@ -195,6 +200,7 @@ export function OwnedReceivableFromJSONTyped(json: any, ignoreDiscriminator: boo
         'attendDate': json['attend_date'],
         'paidDate': json['paid_date'],
         'isPayed': json['is_payed'],
+        'paymentType': json['payment_type'],
         'isAnulated': json['is_anulated'],
         'isSent': json['is_sent'],
         'isPeriodical': json['is_periodical'],
@@ -239,6 +245,7 @@ export function OwnedReceivableToJSONTyped(value?: OwnedReceivable | null, ignor
         'attend_date': value['attendDate'],
         'paid_date': value['paidDate'],
         'is_payed': value['isPayed'],
+        'payment_type': value['paymentType'],
         'is_anulated': value['isAnulated'],
         'is_sent': value['isSent'],
         'is_periodical': value['isPeriodical'],

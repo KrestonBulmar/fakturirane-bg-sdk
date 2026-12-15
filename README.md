@@ -21,7 +21,7 @@ releases from this repository. Report issues and send pull requests here; see [C
 
 ```text
 spec/
-  v2.json              pinned copy of api/openapi/v2.json from the main API repository
+  v2.json              pinned copy of apps/resources/openapi/v2.json from the main API repository
   v2.source.json       its source commit, API release tag and SHA-256 digest
   generator-image.txt  digest-pinned openapi-generator image used by every SDK
 packages/
@@ -52,7 +52,7 @@ Package dependencies are installed inside each package: `composer install` in `p
 ## Updating the spec and regenerating
 
 ```sh
-scripts/fetch-spec.sh <git-ref>   # copy api/openapi/v2.json at that ref of the main repository
+scripts/fetch-spec.sh <git-ref>   # copy apps/resources/openapi/v2.json at that ref of the main repository
 scripts/generate.sh               # regenerate the generated layer of every SDK
 scripts/generate.sh --check       # verify committed generated code matches the spec
 ```

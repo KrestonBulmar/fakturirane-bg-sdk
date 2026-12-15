@@ -3,7 +3,7 @@
     "info": {
         "title": "fakturirane.bg API",
         "version": "2.0.0",
-        "description": "The API of fakturirane.bg for personal tokens. Authenticate with `Authorization: Bearer <token>`; a token\nacts as its owner within the companies, offices and document actions it was granted, and never beyond the\nowner's current rights.\n\n**Writes are idempotent per `operationKey`.** Repeating a create or update with the same key returns the\ndocument it already saved instead of saving again; a different body under the same key is a conflict\n(409). An update names the `expectedRevision` it was based on; a newer revision is a conflict.\n\n**Batches** report each document on its own: `created` or `replayed` documents are saved, `failed` ones were\nrefused for a reason of their own, and `unknown`/`not_processed` ones are left after an infrastructure\nfailure. Repeat the same batch with the same operation keys to finish it: saved documents and logged emails\nare not repeated.\n\n**Rate limits** apply per account (and to bulk operations separately); `RateLimit-*` headers describe the\ncurrent window and a refused request carries `Retry-After`. **Failures** share one shape: a safe message,\n`kind`, `error_code`, field `errors` for validation, and a `trace_reference` to quote when asking for help.\nResponses are in Bulgarian unless `Accept-Language` or `?lang=` asks for English."
+        "description": "The API of fakturirane.bg for personal tokens. Authenticate with `Authorization: Bearer <token>`; a token\nacts as its owner within the companies, offices and document actions it was granted, and never beyond the\nowner's current rights.\n\n**Writes are idempotent per `operationKey`.** Repeating a create or update with the same key returns the\ndocument it already saved instead of saving again; a different body under the same key is a conflict\n(409). An update names the `expectedRevision` it was based on; a newer revision is a conflict.\n\n**Batches** report each document on its own: `created` or `replayed` documents are saved, `failed` ones were\nrefused for a reason of their own, and `unknown`/`not_processed` ones are left after an infrastructure\nfailure. Repeat the same batch with the same operation keys to finish it: saved documents and logged emails\nare not repeated.\n\n**Rate limits** apply per account (and to bulk operations separately); `RateLimit-*` headers describe the\ncurrent window and a refused request carries `Retry-After`. **Failures** share one shape: a safe message,\n`kind`, `error_code`, field `errors` for validation, and a `trace_reference` to quote when asking for help.\nResponses are in Bulgarian unless `Accept-Language` or `?lang=` asks for English.\n\n**MCP.** AI agents connect to `https://fakturirane.bg/api/v2/mcp` as a remote MCP server (streamable HTTP,\nJSON responses) with the same `Authorization: Bearer <token>` header; sessions and cookies are not accepted.\nIts tools are the read operations of this document and read only, whatever else the token may do. Each MCP\nrequest counts once towards the account limit. `documentPdfLink` returns a download link for the PDF of an\noutgoing document that works without authentication for 15 minutes, instead of the file itself. Revoking the\ntoken does not revoke a link already issued; until it expires, a download still requires that the token's\nowner can read the document."
     },
     "servers": [
         {
@@ -380,6 +380,19 @@
                         }
                     },
                     {
+                        "name": "goods_texts[]",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "style": "form",
+                        "explode": true
+                    },
+                    {
                         "name": "include_actions",
                         "in": "query",
                         "required": false,
@@ -398,6 +411,31 @@
                         "schema": {
                             "type": "string",
                             "pattern": "^[1-9][0-9]{0,18}$"
+                        }
+                    },
+                    {
+                        "name": "ids[]",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^[1-9][0-9]{0,18}$"
+                            },
+                            "maxItems": 250
+                        },
+                        "style": "form",
+                        "explode": true
+                    },
+                    {
+                        "name": "periodicDate",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
                         }
                     }
                 ],
@@ -1192,6 +1230,21 @@
                             "type": "integer",
                             "minimum": 0
                         }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "unpaid",
+                                "partial",
+                                "overdue",
+                                "no_due"
+                            ]
+                        }
                     }
                 ],
                 "responses": {
@@ -1230,6 +1283,9 @@
                                         },
                                         "is_demo": {
                                             "type": "boolean"
+                                        },
+                                        "status_counts": {
+                                            "$ref": "#/components/schemas/OwnedStatusCounts"
                                         }
                                     },
                                     "required": [
@@ -1237,7 +1293,8 @@
                                         "data",
                                         "count",
                                         "totals",
-                                        "is_demo"
+                                        "is_demo",
+                                        "status_counts"
                                     ],
                                     "additionalProperties": false
                                 }
@@ -1444,6 +1501,19 @@
                             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d{1,5})?$",
                             "maxLength": 150
                         }
+                    },
+                    {
+                        "name": "goods_texts[]",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "style": "form",
+                        "explode": true
                     }
                 ],
                 "responses": {
@@ -2531,6 +2601,12 @@
                         },
                         "minItems": 1,
                         "maxItems": 2
+                    },
+                    "save_recipient_email": {
+                        "type": "boolean"
+                    },
+                    "save_sender_email": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -5024,6 +5100,9 @@
                         ],
                         "minimum": 1,
                         "maximum": 4294967295
+                    },
+                    "addToCatalog": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -5249,6 +5328,12 @@
                             "null"
                         ]
                     },
+                    "payment_type": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "is_anulated": {
                         "type": "boolean"
                     },
@@ -5345,6 +5430,7 @@
                     "attend_date",
                     "paid_date",
                     "is_payed",
+                    "payment_type",
                     "is_anulated",
                     "is_sent",
                     "is_periodical",
@@ -5368,6 +5454,34 @@
                     "status",
                     "risk_score",
                     "credit_note_count"
+                ],
+                "additionalProperties": false
+            },
+            "OwnedStatusCounts": {
+                "type": "object",
+                "properties": {
+                    "all": {
+                        "type": "integer"
+                    },
+                    "unpaid": {
+                        "type": "integer"
+                    },
+                    "partial": {
+                        "type": "integer"
+                    },
+                    "overdue": {
+                        "type": "integer"
+                    },
+                    "no_due": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "all",
+                    "unpaid",
+                    "partial",
+                    "overdue",
+                    "no_due"
                 ],
                 "additionalProperties": false
             },
