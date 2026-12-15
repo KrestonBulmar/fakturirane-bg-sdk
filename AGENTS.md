@@ -87,7 +87,7 @@ image in `../../spec/generator-image.txt` and accepts `--check`. Generation need
 
 ## Spec update flow
 
-1. Choose the ref of the main repository (`KrestonBulmar/fakturirane.bg`) to take `api/openapi/v2.json` from. Stable
+1. Choose the ref of the main repository (`KrestonBulmar/fakturirane.bg`) to take `apps/resources/openapi/v2.json` from. Stable
    SDK releases require an approved API release tag; any other ref only allows pre-release versions.
 2. Run `scripts/fetch-spec.sh <git-ref>` (main repository clone in `FAKTURIRANE_REPO`, default `../fakturirane.bg`).
    It writes `spec/v2.json` and rewrites `spec/v2.source.json` (commit, tag, SHA-256). Never edit either file by hand.

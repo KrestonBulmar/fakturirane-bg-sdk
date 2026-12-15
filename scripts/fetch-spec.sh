@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies api/openapi/v2.json at a Git ref of the main fakturirane.bg repository into spec/v2.json
+# Copies apps/resources/openapi/v2.json at a Git ref of the main fakturirane.bg repository into spec/v2.json
 # and rewrites spec/v2.source.json with the source commit, the API release tag and the SHA-256 digest.
 #
 # Usage: scripts/fetch-spec.sh <git-ref>
@@ -20,7 +20,7 @@ fi
 
 ref="$1"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-source_path="api/openapi/v2.json"
+source_path="apps/resources/openapi/v2.json"
 source_repository="KrestonBulmar/fakturirane.bg"
 repo="${FAKTURIRANE_REPO:-$root/../fakturirane.bg}"
 
