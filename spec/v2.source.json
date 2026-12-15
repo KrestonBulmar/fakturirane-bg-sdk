@@ -2,7 +2,7 @@
     "sourceRepository": "KrestonBulmar/fakturirane.bg",
     "sourcePath": "apps/resources/openapi/v2.json",
     "commit": "6e1886c6a8394de0139e166f14ad70d5551dfebd",
-    "apiReleaseTag": null,
+    "apiReleaseTag": "api-v2.0.0",
     "sha256": "73c3256ee0811fb48ab4a0a1a8ca06c283f4a0aaf8c2c9e99f5432488988e8de",
-    "note": "Pre-release copy from commit 6e1886c6a8394de0139e166f14ad70d5551dfebd; stable SDK versions are released only from an approved API release tag."
+    "note": "Copy of API release tag api-v2.0.0."
 }

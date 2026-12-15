@@ -182,19 +182,21 @@ Trusted publisher се настройва от страницата с наст�
     - Organization or user: `KrestonBulmar`;
     - Repository: `fakturirane-bg-sdk`;
     - Workflow filename: `release-node.yml`;
-    - Environment name: `release`.
+    - Environment name: `release`;
+    - **Allowed actions**: оставете и `Allow npm publish`, и `Allow npm dist-tag` **неотметнати** (staged publishing
+      only — най-сигурната настройка; всяка нова версия минава през 2FA одобрение в npm).
 
     npm не проверява настройката при запис; грешките се виждат едва при публикуване. Нова настройка трябва да бъде
     използвана успешно до 2 дни, иначе изтича — пуснете следващия `node-v...` таг в този срок.
 
-5. След първото успешно публикуване от GitHub Actions: **Settings** → **Publishing access** → „Require two-factor
-   authentication and disallow tokens“ → **Update Package Settings**. Trusted publishing продължава да работи,
-   защото използва OIDC, а не токен.
+5. След първото успешно публикуване от GitHub Actions (и 2FA одобрение на staged версията в npm): **Settings** →
+   **Publishing access** → „Require two-factor authentication and disallow tokens“ → **Update Package Settings**.
+   Trusted publishing продължава да работи, защото използва OIDC, а не токен.
 6. Изтрийте всички npm automation/granular токени, създадени за този пакет, ако има такива.
 
-Изисквания на npm за trusted publishing: npm CLI 11.5.1 или по-нов и Node.js 22.14.0 или по-нов, GitHub-hosted
-runner. `release-node.yml` използва Node.js 24 и проверява версията на npm преди публикуване. Provenance се
-добавя автоматично за публичен пакет от публично хранилище.
+Изисквания на npm за staged trusted publishing: npm CLI 11.15.0 или по-нов и Node.js 22.14.0 или по-нов,
+GitHub-hosted runner. `release-node.yml` използва Node.js 24 и проверява версията на npm преди `npm stage publish`.
+Provenance се добавя автоматично за публичен пакет от публично хранилище.
 
 ## 5а. PyPI
 
@@ -270,9 +272,13 @@ PyPI позволява trusted publisher да се настрои **преди*
     - проверява спецификацията;
     - инсталира с `--frozen-lockfile`, `generate:check`, lint, typecheck, тестове, build;
     - чака одобрение в environment `release`;
-    - публикува с `pnpm publish --access public --no-git-checks` чрез trusted publishing (OIDC, provenance);
-      pre-release версиите отиват под dist-tag `next`, стабилните — под `latest`;
+    - качва пакета в **Staged Packages** на npm с `npm stage publish --ignore-scripts --access public --provenance`
+      чрез trusted publishing (OIDC, provenance); pre-release версиите отиват под dist-tag `next`, стабилните — под
+      `latest`;
     - създава GitHub Release `node-vX.Y.Z`.
+4. Отворете **Staged Packages** на страницата на пакета в [npmjs.com](https://www.npmjs.com/package/@krestonbulmar/fakturirane-bg)
+   (или изпълнете `npm stage list` и `npm stage approve <stage-id>`) и одобрете изданието с 2FA, за да стане
+   публично.
 
 ### Python (`python-vX.Y.Z`)
 

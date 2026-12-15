@@ -6,7 +6,7 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.1.0] - Unreleased draft
+## [0.1.0] - 2026-12-15
 
 ### Added
 
