@@ -1,7 +1,8 @@
 name: Release Node package
 
-# Pushing a tag node-vX.Y.Z publishes packages/node/ to npm through npm trusted publishing (OIDC, with provenance).
+# Pushing a tag node-vX.Y.Z stages packages/node/ on npm through npm trusted publishing (OIDC, with provenance).
 # The npm trusted publisher must name this repository, this workflow file and the "release" environment.
+# A maintainer approves the staged package on npmjs.com (or via `npm stage approve`) with 2FA to make it live.
 
 on:
   push:
@@ -87,7 +88,7 @@ jobs:
           pnpm run build
 
   publish:
-    name: Publish to npm
+    name: Stage package on npm
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -114,13 +115,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: packages/node/pnpm-lock.yaml
 
-      - name: Check the npm CLI supports trusted publishing
+      - name: Check the npm CLI supports staged trusted publishing
         run: |
           npm_version="$(npm --version)"
-          if [ "$(printf '%s\n' 11.5.1 "$npm_version" | sort -V | head -n 1)" != "11.5.1" ]; then
-            echo "npm $npm_version is older than 11.5.1, which trusted publishing requires." >&2
+          if [ "$(printf '%s\n' 11.15.0 "$npm_version" | sort -V | head -n 1)" != "11.15.0" ]; then
+            echo "npm $npm_version is older than 11.15.0, which staged trusted publishing requires." >&2
             exit 1
           fi
+          npm stage publish --help >/dev/null
 
       - name: Build
         working-directory: packages/node
@@ -128,11 +130,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run build
 
-      - name: Publish
+      - name: Stage package
         working-directory: packages/node
         env:
           DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
-        run: pnpm publish --access public --no-git-checks --tag "$DIST_TAG"
+        run: npm stage publish --ignore-scripts --access public --provenance --tag "$DIST_TAG"
 
   github-release:
     name: Create the GitHub release
