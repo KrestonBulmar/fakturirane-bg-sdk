@@ -7,7 +7,7 @@ PEP 440 form (`0.2.0-rc.1` as `0.2.0rc1`).
 
 ## [Unreleased]
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-15
 
 ### Added
 
